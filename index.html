@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<title>المالك - الأعطال</title>
+<style>
+body{font-family:sans-serif;background:#f2f2f2;margin:0}
+header{background:#111;color:#fff;padding:16px;text-align:center}
+.box{background:#fff;margin:12px;padding:16px;border-radius:15px}
+input,select,textarea,button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
+button{background:#111;color:#fff;border:none}
+.card{background:#fff;border:1px solid #ddd;padding:12px;border-radius:12px;margin:10px 12px}
+.adminBtn{background:#c00}
+.doneBtn{background:green}
+</style>
+</head>
+<body>
+<header><h2>🚛 المالك - الأعطال</h2><small id="roleTxt">سجل دخول</small></header>
+<div id="loginBox" class="box">
+<h3>🔐 دخول التطبيق</h3>
+<button onclick="loginDriver()">دخول كـ سايق 🚛</button>
+<hr>
+<p>للمدير فقط:</p>
+<input id="adminPass" type="password" placeholder="كلمة سر المدير">
+<button onclick="loginAdmin()" style="background:#c00">دخول كـ مدير 👑</button>
+</div>
+<div id="app" style="display:none">
+<div class="box">
+<h3>➕ إضافة عطل جديد</h3>
+<input id="driver" placeholder="اسم السايق">
+<input id="car" placeholder="رقم السيارة / الشاحنة">
+<select id="type"><option>عطل ميكانيكي</option><option>عطل كهربائي</option><option>إطارات</option><option>حادث</option><option>أخرى</option></select>
+<textarea id="fault" placeholder="اشرح العطل هنا..."></textarea>
+<button onclick="add()">💾 حفظ العطل</button>
+</div>
+<div style="padding:0 12px"><button onclick="logout()" style="background:#666">خروج</button></div>
+<h3 style="padding:0 16px">📋 الأعطال: <span id="count">0</span></h3>
+<div id="list"></div>
+</div>
+<script>
+let faults=JSON.parse(localStorage.getItem('faults')||'[]');
+let isAdmin=false;
+let ADMIN_PASS='malik';
+function loginDriver(){ isAdmin=false; showApp(); }
+function loginAdmin(){ if(adminPass.value===ADMIN_PASS){ isAdmin=true; showApp(); } else alert('كلمة السر خطأ ❌'); }
+function showApp(){ loginBox.style.display='none'; app.style.display='block'; roleTxt.innerText=isAdmin?'وضع المدير 👑 - انت المدير، تكدر تحذف وتعدل':'وضع السايق 🚛 - تكدر تضيف فقط'; render(); }
+function logout(){ location.reload(); }
+function save(){ localStorage.setItem('faults',JSON.stringify(faults)); render(); }
+function add(){ let f={driver:driver.value,car:car.value,type:type.value,text:fault.value,date:new Date().toLocaleString('ar-IQ'),synced:navigator.onLine}; if(!f.text) return alert('اكتب العطل'); faults.unshift(f); save(); fault.value=''; alert('تم الحفظ ✅'); }
+function render(){ count.innerText=faults.length; list.innerHTML=''; faults.forEach((f,i)=>{ let d=document.createElement('div'); d.className='card'; d.innerHTML='<b>'+f.type+'</b> - '+f.car+'<br>'+f.text+'<br><small>السايق: '+f.driver+' | '+f.date+'</small><br>'; if(isAdmin){ d.innerHTML+='<button onclick="del('+i+')" class="adminBtn" style="margin-top:8px">🗑️ حذف العطل</button> <button onclick="done('+i+')" class="doneBtn" style="margin-top:8px">✅ تم الإصلاح</button>'; } list.appendChild(d); }); }
+function del(i){ if(confirm('متأكد تريد تحذف هذا العطل؟')){ faults.splice(i,1); save(); } }
+function done(i){ faults[i].text='[تم الإصلاح ✅] '+faults[i].text; save(); }
+</script>
+</body>
+</html>
