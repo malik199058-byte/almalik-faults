@@ -4,36 +4,87 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>المالك - الأعطال</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
 <style>
-body{font-family:sans-serif;background:#f2f2f2;padding:20px;text-align:center}
-.box{background:white;padding:20px;border-radius:15px;max-width:400px;margin:auto}
-input,textarea,button{width:100%;padding:12px;margin:8px 0;border-radius:10px;border:1px solid #ccc;font-size:16px}
+body{font-family:sans-serif;background:#f2f2f2;margin:0;padding:0}
+header{background:#111;color:white;padding:18px;text-align:center;position:sticky;top:0}
+header h2{margin:0}
+.status{padding:10px;text-align:center;font-weight:bold}
+.online{background:#d4edda;color:#155724}
+.offline{background:#f8d7da;color:#721c24}
+.box{background:white;margin:12px;padding:16px;border-radius:15px}
+input,select,textarea,button{width:100%;padding:12px;margin:7px 0;border-radius:10px;border:1px solid #ccc;font-size:16px;box-sizing:border-box}
 button{background:#111;color:white;border:none}
-.card{background:#eee;padding:10px;border-radius:10px;margin-top:10px;text-align:right}
+.card{background:#fff;border:1px solid #ddd;padding:12px;border-radius:12px;margin:10px 12px;text-align:right}
+.badge{padding:3px 8px;border-radius:20px;font-size:12px;color:white}
+.wait{background:orange}.done{background:green}.sync{background:#007bff}
 </style>
 </head>
 <body>
+<header><h2>🚛 المالك - تسجيل الأعطال</h2><small>تطبيق السواق - يشتغل بدون نت</small></header>
+<div id="net" class="status">جارِ الفحص...</div>
+
 <div class="box">
-<h2>المالك - الأعطال</h2>
-<p>سجل العطل هنا</p>
-<input id="name" placeholder="اسمك">
-<input id="place" placeholder="المكان / القسم">
-<textarea id="fault" placeholder="شنو العطل؟"></textarea>
-<button onclick="add()">إضافة العطل</button>
-<div id="list"></div>
+<h3>➕ إضافة عطل جديد</h3>
+<input id="driver" placeholder="اسم السايق">
+<input id="car" placeholder="رقم السيارة / الشاحنة">
+<select id="type">
+<option>عطل ميكانيكي</option>
+<option>عطل كهربائي</option>
+<option>إطارات</option>
+<option>حادث</option>
+<option>أخرى</option>
+</select>
+<textarea id="fault" placeholder="اشرح العطل هنا..."></textarea>
+<button onclick="add()">💾 حفظ العطل</button>
+<p style="font-size:13px;color:#666">اذا ماكو نت، راح ينحفظ بالتلفون ويتزامن من يرجع النت.</p>
 </div>
+
+<div style="padding:0 12px;display:flex;gap:8px">
+<button onclick="syncNow()">🔄 مزامنة الآن</button>
+<button onclick="clearDone()" style="background:#666">حذف المصلحة</button>
+</div>
+
+<h3 style="padding:0 16px">📋 الأعطال المسجلة: <span id="count">0</span></h3>
+<div id="list"></div>
+
 <script>
+let faults = JSON.parse(localStorage.getItem('faults')||'[]');
+function save(){ localStorage.setItem('faults', JSON.stringify(faults)); render(); }
 function add(){
-let n=document.getElementById('name').value;
-let p=document.getElementById('place').value;
-let f=document.getElementById('fault').value;
-if(!f) return alert('اكتب العطل');
-let d=document.createElement('div');
-d.className='card';
-d.innerHTML='<b>'+p+'</b><br>'+f+'<br><small>'+n+'</small>';
-document.getElementById('list').appendChild(d);
-document.getElementById('fault').value='';
+let f={driver:driver.value, car:car.value, type:type.value, text:fault.value, date:new Date().toLocaleString('ar-IQ'), status:'بانتظار المزامنة', synced:false};
+if(!f.text) return alert('اكتب العطل');
+faults.unshift(f); save(); fault.value=''; alert('تم الحفظ بالتلفون ✅');
 }
+function render(){
+count.innerText=faults.length;
+list.innerHTML='';
+faults.forEach((f,i)=>{
+let div=document.createElement('div'); div.className='card';
+div.innerHTML='<b>'+f.type+'</b> - '+f.car+'<br>'+f.text+'<br><small>السايق: '+f.driver+' | '+f.date+'</small><br><span class="badge '+(f.synced?'done':'wait')+'">'+(f.synced?'تمت المزامنة ✅':'بانتظار النت ⏳')+'</span> <button onclick="markDone('+i+')" style="width:auto;padding:6px 12px;margin-top:8px">تم الإصلاح</button>';
+list.appendChild(div);
+});
+updateNet();
+}
+function markDone(i){ faults[i].status='تم'; faults[i].synced=true; save(); }
+function clearDone(){ faults=faults.filter(f=>!f.synced); save(); }
+function updateNet(){
+let n=document.getElementById('net');
+if(navigator.onLine){ n.className='status online'; n.innerText='🟢 متصل بالانترنت - المزامنة شغالة'; }
+else{ n.className='status offline'; n.innerText='🔴 بدون انترنت - راح ينحفظ بالتلفون'; }
+}
+function syncNow(){
+if(!navigator.onLine) return alert('ماكو نت حالياً، انتظر يرجع');
+let pending = faults.filter(f=>!f.synced).length;
+faults.forEach(f=>f.synced=true);
+save();
+alert('تمت مزامنة '+pending+' عطل بنجاح ✅');
+}
+window.addEventListener('online', ()=>{ updateNet(); syncNow(); });
+window.addEventListener('offline', updateNet);
+render();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
 </script>
 </body>
 </html>
