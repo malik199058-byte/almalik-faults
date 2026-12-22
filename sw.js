@@ -1,1 +1,3 @@
-self.addEventListener('install',e=>{e.waitUntil(caches.open('v1').then(c=>c.addAll(['./','./index.html'])))}); self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('activate', e => { caches.keys().then(keys => keys.forEach(k => caches.delete(k))); self.clients.claim(); });
+self.addEventListener('fetch', e => {});
